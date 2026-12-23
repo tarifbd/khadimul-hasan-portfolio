@@ -126,12 +126,38 @@ if(fine){$$('.holo').forEach(h=>h.addEventListener('pointermove',e=>{const r=h.g
  const el=$('#roleTxt');let k=0;
  if(!reduce)setInterval(()=>{k=(k+1)%roles.length;if(G){G.to(el,{rotateX:90,opacity:0,duration:.35,ease:'power2.in',onComplete:()=>{el.textContent=roles[k];G.fromTo(el,{rotateX:-90,opacity:0},{rotateX:0,opacity:1,duration:.5,ease:'back.out(1.8)'})}})}else el.textContent=roles[k]},2800);}
 
+/* ---------- 3D swipe carousel for phones and short screens ---------- */
+const CF='(max-width:900px),(max-height:599px)';
+function coverflow(sc,onPick){
+ const items=[...sc.children],mq=matchMedia(CF);
+ const nav=document.createElement('div');nav.className='cfnav';
+ nav.innerHTML=`<button type="button" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="dots">${items.map(()=>'<i></i>').join('')}</span><button type="button" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
+ sc.after(nav);
+ const dots=[...nav.querySelectorAll('i')];let cur=0,raf=0;
+ const go=i=>{i=Math.max(0,Math.min(items.length-1,i));const it=items[i];sc.scrollTo({left:it.offsetLeft-(sc.clientWidth-it.offsetWidth)/2,behavior:reduce?'auto':'smooth'})};
+ const upd=()=>{raf=0;if(!mq.matches){items.forEach(it=>{it.style.transform='';it.style.opacity=''});return}
+  const c=sc.scrollLeft+sc.clientWidth/2;let best=0,bd=1e9;
+  items.forEach((it,i)=>{const m=it.offsetLeft+it.offsetWidth/2,d=(m-c)/it.offsetWidth,cl=Math.max(-1.6,Math.min(1.6,d));
+   if(Math.abs(d)<bd){bd=Math.abs(d);best=i}
+   it.style.transform=reduce?'':`perspective(1000px) translateZ(${(-Math.abs(cl)*90).toFixed(0)}px) rotateY(${(-cl*34).toFixed(1)}deg)`;
+   it.style.opacity=(1-Math.min(1,Math.abs(cl))*.45).toFixed(2)});
+  if(best!==cur){cur=best;onPick&&onPick(cur)}dots.forEach((d,i)=>d.classList.toggle('on',i===cur))};
+ const req=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+ sc.addEventListener('scroll',req,{passive:true});addEventListener('resize',req);mq.addEventListener('change',req);
+ const [pv,nx]=nav.querySelectorAll('button');pv.addEventListener('click',()=>go(cur-1));nx.addEventListener('click',()=>go(cur+1));
+ sc.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}});
+ sc.tabIndex=0;upd();return{go,active:()=>mq.matches};
+}
+
 /* ---------- expertise cube ---------- */
 const cubeState={i:0,set:null};
+const svcCF=coverflow($('#track'));
 {const tabs=$$('#extabs button');
  const sel=i=>{cubeState.i=i;tabs.forEach((t,j)=>t.setAttribute('aria-selected',i===j))};
  cubeState.sel=sel;
- tabs.forEach((t,i)=>t.addEventListener('click',()=>{sel(i);if(cubeState.set)cubeState.set(i);else $('#face'+i).scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}));
+ const cf=coverflow($('#cube'),i=>sel(i));
+ cubeState.go=i=>{if(cf.active())cf.go(i);else $('#face'+i).scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
+ tabs.forEach((t,i)=>t.addEventListener('click',()=>{sel(i);if(cubeState.set)cubeState.set(i);else if(cubeState.go)cubeState.go(i);else $('#face'+i).scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}));
 }
 
 /* ---------- section dots ---------- */
@@ -251,7 +277,7 @@ if(anim){
  G.from('.about3 .up',{y:80,rotateX:-25,opacity:0,stagger:.15,duration:1,ease:'power3.out',transformPerspective:900,scrollTrigger:{trigger:'.about3',start:'top 85%'}});
 
  const mm=G.matchMedia();
- mm.add('(min-width:901px)',()=>{
+ mm.add('(min-width:901px) and (min-height:600px)',()=>{
   // expertise: a 4-sided 3D prism that turns one face per scroll step
   const ex=$('#expertise'),cube=$('#cube'),faces=$$('.face');
   ex.classList.add('cube-on');
@@ -272,7 +298,7 @@ if(anim){
  G.from('.why',{y:40,opacity:0,duration:.9,scrollTrigger:{trigger:'.why',start:'top 88%'}});
  G.from('.holo',{rotateY:-50,z:-200,opacity:0,stagger:.15,duration:1.1,ease:'power3.out',transformPerspective:1000,scrollTrigger:{trigger:'.feat',start:'top 85%'}});
  G.from('.courses li',{y:50,opacity:0,stagger:.07,duration:.8,ease:'power3.out',scrollTrigger:{trigger:'.courses',start:'top 88%'}});
- mm.add('(max-width:900px)',()=>{G.from('.face',{y:60,opacity:0,stagger:.1,duration:.8,ease:'power3.out',scrollTrigger:{trigger:'#cube',start:'top 85%'}});G.from('.card',{y:70,rotateX:-30,opacity:0,stagger:.1,duration:.9,ease:'power3.out',scrollTrigger:{trigger:'#track',start:'top 85%'}})});
+ mm.add(CF,()=>{G.from('#cube',{x:120,rotateY:-25,opacity:0,duration:1.1,ease:'power3.out',transformPerspective:1000,scrollTrigger:{trigger:'#cube',start:'top 90%'}});G.from('#track',{x:120,rotateY:-25,opacity:0,duration:1.1,ease:'power3.out',transformPerspective:1000,scrollTrigger:{trigger:'#track',start:'top 90%'}})});
 
  G.fromTo('#xpFill',{scaleY:0},{scaleY:1,ease:'none',scrollTrigger:{trigger:'#xpLine',start:'top 70%',end:'bottom 70%',scrub:true}});
  $$('.stop').forEach(s=>G.from(s,{x:60,rotateY:-30,opacity:0,duration:.9,ease:'power3.out',transformPerspective:900,scrollTrigger:{trigger:s,start:'top 85%'}}));

@@ -205,7 +205,7 @@ const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x9fb6ff,size:.03
 
 /* ---------- post-processing ---------- */
 let composer=null,bloom=null;
-if(!lite){try{composer=new EffectComposer(renderer);composer.setPixelRatio(PR);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.9,.55,.5);composer.addPass(bloom);composer.addPass(new OutputPass())}catch(e){composer=null}}
+if(!lite){try{composer=new EffectComposer(renderer);composer.setPixelRatio(PR);composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(512,512),.75,.5,.62);composer.addPass(bloom);composer.addPass(new OutputPass())}catch(e){composer=null}}
 
 /* ---------- per-section look ---------- */
 const CFG={
@@ -264,16 +264,20 @@ function applyMode(){const L=root.dataset.mode==='light';
  grid.material.color&&grid.material.color.set(L?0xc5cdda:0x1f2a40);
  pMat.blending=L?THREE.NormalBlending:THREE.AdditiveBlending;pMat.needsUpdate=true;U.uGain.value=L?1:1;U.uLight.value=L?1:0;
  hemi.intensity=L?1.7:1.2;renderer.toneMappingExposure=L?1.05:1;
- if(bloom){bloom.strength=L?.18:.9;bloom.threshold=L?.9:.5}
+ if(bloom){bloom.strength=L?.18:.75;bloom.threshold=L?.9:.62}
  const c=CFG[cur];tC1.set(c.c[0]);tC2.set(c.c[1]);if(L){tC1.multiplyScalar(.6);tC2.multiplyScalar(.6)}
 }
 applyMode();addEventListener('modechange',applyMode);
 new MutationObserver(applyMode).observe(root,{attributes:true,attributeFilter:['data-mode']});
 
 /* ---------- sizing, pointer ---------- */
-let W=1,H=1,mob=false,mx=0,my=0,cy=Math.PI,lastMove=-9;
-function size(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);if(composer)composer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();mob=W<900;bgU.uAr.value=W/H}
-addEventListener('resize',size);size();
+let W=1,H=1,mob=false,mx=0,my=0,cy=Math.PI,lastMove=-9,fitV=10,fitC=.3;
+const tanH=Math.tan(THREE.MathUtils.degToRad(17));
+const sticky=wrap.querySelector('.sticky'),htext=D.querySelector('.htext');
+// upright phones: fit the figure into the space between the header and the hero words
+function fit(){if(!mob)return;const top=htext.getBoundingClientRect().top-sticky.getBoundingClientRect().top+20;const a0=Math.min(84,H*.11),a1=Math.max(a0+140,Math.min(top,H*.72));fitV=Math.min(30,Math.max(6,3.95*H/(a1-a0)));fitC=((a0+a1)/2-H/2)/H}
+function size(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);if(composer)composer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();mob=(W<900&&H>=W)||W<600;bgU.uAr.value=W/H;fit()}
+addEventListener('resize',size);size();addEventListener('load',fit);if(D.fonts)D.fonts.ready.then(fit);
 const clock=new THREE.Clock();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;lastMove=clock.elapsedTime},{passive:true});
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),hit=new THREE.Vector3(),ndc=new THREE.Vector2();
@@ -308,13 +312,15 @@ function frame(){
  if(rig.visible)for(const m of fade)m.opacity=m.userData.base*vis;
 
  // camera: hero dolly, then held with gentle parallax
- const dist=(mob?15:10.2)-e*(mob?1.6:2.4);
- const hw=dist*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect;
- rig.position.x=mob?0:hw*.42;
- const ly=mob?.2:1.75;
+ if(mob&&frameN%30===1)fit();
+ let dist,lookY,camY;
  const cx=reduce?0:mx*.6;
- cam.position.set(cx,ly+.6+(reduce?0:-my*.4)+e*.25,dist);
- cam.lookAt(cx,ly+e*.35,0);
+ if(mob){const V=fitV*(1-e*.1);dist=V/(2*tanH);lookY=1.62+fitC*V;camY=lookY+.45}
+ else{dist=10.2-e*2.4;lookY=1.75+e*.35;camY=1.75+.6+e*.25+(reduce?0:-my*.4)}
+ const hw=dist*tanH*cam.aspect;
+ rig.position.x=mob?0:10.2*tanH*cam.aspect*(cam.aspect>1.9?.5:.42); // fixed in the world, so the figure drifts right, away from the words, as the camera moves in
+ cam.position.set(cx,camY,dist);
+ cam.lookAt(cx,lookY,0);
  bar.style.width=(p*100).toFixed(1)+'%';
  htxt.textContent=lines[p<.3?0:p<.8?1:2];
  if(!photo.hidden){const o=Math.max(0,(p-.75)/.2);photo.style.opacity=Math.min(1,o);man.visible=o<.98}
