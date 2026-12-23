@@ -4,19 +4,19 @@ Personal portfolio website of K. M. Khadimul Hasan, a finance, tax and audit pro
 
 ## What's on the site
 
-- A 3D hero: a figure that turns from its back to face the visitor as they scroll
-- Services, a career timeline drawn on scroll, employers, and a rotating 3D ring of clients handled
+- One live WebGL scene behind the whole page: a suited 3D figure turns to face the visitor in the hero, then dissolves into glowing particles that reshape for each section (globe, network, knot, helix, bar chart, ring, lattice, the initials KH)
+- About, Expertise (a 4-sided 3D prism that turns on scroll), an AI/ML learning rail (Phitron), services, a career timeline drawn on scroll, employers and a rotating 3D ring of clients handled
 - Selected projects (Inception 23, Chokro, AgenticCourse Studio) and live websites with links to their code
-- Skills sphere, qualifications, contact details and a Download CV button
+- Skills sphere, qualifications, certificates, contact details and a Download CV button
 - Light and dark mode
 
 ## Tech stack
 
-- Three.js (3D hero scene)
+- Three.js with custom shaders and bloom post-processing (`scene.js`)
 - GSAP with ScrollTrigger and SplitText (scroll and text animation)
 - Lenis (smooth scrolling)
 - Vanilla Tilt (3D card tilt)
-- Plain HTML, CSS and JavaScript in a single `index.html`, with libraries loaded from jsDelivr
+- Plain HTML, CSS and JavaScript: `index.html`, `app.js` (content and motion) and `scene.js` (3D scene), with libraries loaded from jsDelivr
 
 ## Run it locally
 
